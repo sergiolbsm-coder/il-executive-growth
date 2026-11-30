@@ -167,3 +167,26 @@ export async function listUsers(actor: AuthContext) {
     .from(schema.users)
     .orderBy(schema.users.name);
 }
+
+const resetAsked = new Map<string, number>();
+
+/**
+ * "Esqueci minha senha": gera senha provisória e envia só para o e-mail cadastrado (força troca no acesso).
+ * Resposta sempre genérica (não revela se o e-mail existe). Sem e-mail configurado, nada é alterado
+ * (evita deixar a pessoa sem acesso). No máximo um pedido por e-mail a cada 10 minutos.
+ */
+export async function requestPasswordReset(rawEmail: string): Promise<void> {
+  const email = rawEmail.trim().toLowerCase();
+  if (!email || !process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) return;
+  const last = resetAsked.get(email);
+  if (last && Date.now() - last < 10 * 60_000) return;
+  resetAsked.set(email, Date.now());
+  const db = await getDb();
+  const [user] = await db.select().from(schema.users).where(sql`lower(${schema.users.email}) = ${email}`).limit(1);
+  if (!user || !user.active) return;
+  const tempPassword = generateTempPassword();
+  await db.update(schema.users).set({ passwordHash: await hashPassword(tempPassword), mustChangePassword: true, updatedAt: new Date() }).where(eq(schema.users.id, user.id));
+  await destroyAllSessions(user.id);
+  await audit({ actorId: user.id, entityType: "user", entityId: user.id, action: "user.forgot_password" });
+  await sendAccessEmail({ name: user.name, email: user.email, tempPassword, reset: true });
+}

@@ -6,7 +6,7 @@ const esc = (s: string) =>
 
 export type MailResult = { sent: true } | { sent: false; reason: "not_configured" | "failed"; detail?: string };
 
-export async function sendAccessEmail(p: { name: string; email: string; tempPassword: string }): Promise<MailResult> {
+export async function sendAccessEmail(p: { name: string; email: string; tempPassword: string; reset?: boolean }): Promise<MailResult> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!apiKey || !from) return { sent: false, reason: "not_configured" };
@@ -16,7 +16,7 @@ export async function sendAccessEmail(p: { name: string; email: string; tempPass
     <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;color:#24153E">
       <h2 style="color:#391694">IL Executive Growth</h2>
       <p>Olá, ${esc(p.name)}!</p>
-      <p>Seu acesso ao IL Executive Growth, do Instituto da Liderança, foi liberado.</p>
+      <p>${p.reset ? "Recebemos um pedido de redefinição de senha para o seu acesso ao IL Executive Growth. Se não foi você, avise a assessoria." : "Seu acesso ao IL Executive Growth, do Instituto da Liderança, foi liberado."}</p>
       <ul>
         <li><strong>E-mail:</strong> ${esc(p.email)}</li>
         <li><strong>Senha provisória:</strong> ${esc(p.tempPassword)}</li>
@@ -32,7 +32,7 @@ export async function sendAccessEmail(p: { name: string; email: string; tempPass
       body: JSON.stringify({
         from,
         to: p.email,
-        subject: "Seu acesso ao IL Executive Growth — Instituto da Liderança",
+        subject: p.reset ? "Redefinição de senha — IL Executive Growth" : "Seu acesso ao IL Executive Growth — Instituto da Liderança",
         html,
         ...(process.env.EMAIL_REPLY_TO ? { reply_to: process.env.EMAIL_REPLY_TO } : {}),
       }),

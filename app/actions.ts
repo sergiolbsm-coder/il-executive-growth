@@ -1,11 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { changeOwnPassword, ValidationError } from "@/domains/users/service";
+import { changeOwnPassword, requestPasswordReset, ValidationError } from "@/domains/users/service";
 import { destroySession, login } from "@/lib/auth/core";
 import { clearSessionCookie, getSessionToken, requireUser, setSessionCookie } from "@/lib/auth/session";
 
-export type FormState = { error?: string } | undefined;
+export type FormState = { error?: string; ok?: string } | undefined;
 
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
   const result = await login(String(form.get("email") ?? ""), String(form.get("password") ?? ""));
@@ -33,4 +33,13 @@ export async function changePasswordAction(_: FormState, form: FormData): Promis
     throw e;
   }
   redirect("/app/dashboard");
+}
+
+export async function forgotPasswordAction(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    await requestPasswordReset(String(form.get("email") ?? ""));
+  } catch {
+    /* resposta genérica mesmo em falha */
+  }
+  return { ok: "Se o e-mail estiver cadastrado, você receberá uma senha provisória em instantes. Se não chegar, fale com a assessoria." };
 }
