@@ -118,9 +118,9 @@ async function main() {
 
   // ── Templates ─────────────────────────────────────────────────────────
   const tpls = await listTemplates(ctx(mA));
-  assert.equal(tpls.length, 1);
+  assert.equal(tpls.length, 2); // base + Indústria — Radial (migração 0015)
   await must(listTemplates(ctx(xUser)), "Acesso negado");
-  const base = tpls[0];
+  const base = tpls.find((t) => t.name.startsWith("Base IDL"))!;
   const b = await getTemplate(ctx(mA), base.id);
   assert.equal(b.sources.length, 9, "template-base: 9 fontes de receita");
   assert.equal(b.levels.length, 5, "template-base: 5 níveis da Escala do Negócio");

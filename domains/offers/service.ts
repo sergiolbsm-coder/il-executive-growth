@@ -25,9 +25,17 @@ type CheckRow = typeof schema.offerGateChecks.$inferSelect;
 
 const toGateDef = (g: GateRow): GateDef => ({ key: g.key, stage: g.stage, kind: g.kind, threshold: g.threshold, required: g.required });
 
-function derive(offer: Offer, gates: GateRow[], checks: CheckRow[], salesCount: number, today: string): OfferView {
+/** Critério de validação por receita: o item de vendas do estágio 6 usa o mínimo da receita quando ele existe. */
+function gateDefsFor(gates: GateRow[], validationSales: number | null | undefined): GateDef[] {
+  return gates.map((g) => {
+    const d = toGateDef(g);
+    return validationSales && g.kind === "vendas" && g.stage === 6 ? { ...d, threshold: validationSales } : d;
+  });
+}
+
+function derive(offer: Offer, gates: GateRow[], checks: CheckRow[], salesCount: number, today: string, validationSales?: number | null): OfferView {
   const confirmed = new Set(checks.filter((c) => c.state === "confirmado").map((c) => c.gateKey));
-  const { stage, missing } = computeStage(gates.map(toGateDef), confirmed, salesCount);
+  const { stage, missing } = computeStage(gateDefsFor(gates, validationSales), confirmed, salesCount);
   return {
     ...offer,
     stage,
@@ -63,7 +71,7 @@ async function editableOffer(actor: AuthContext, offerId: string) {
 export async function listOffers(actor: AuthContext, programId: string): Promise<OfferView[]> {
   await viewable(actor, programId);
   const db = await getDb();
-  const [gates, offers, checks, counts] = await Promise.all([
+  const [gates, offers, checks, counts, sources] = await Promise.all([
     db.select().from(schema.programGates).where(eq(schema.programGates.programId, programId)),
     db.select().from(schema.offers).where(eq(schema.offers.programId, programId)).orderBy(asc(schema.offers.createdAt)),
     db
@@ -77,10 +85,11 @@ export async function listOffers(actor: AuthContext, programId: string): Promise
       .innerJoin(schema.offers, eq(schema.offers.id, schema.sales.offerId))
       .where(eq(schema.offers.programId, programId))
       .groupBy(schema.sales.offerId),
+    db.select().from(schema.programRevenueSources).where(eq(schema.programRevenueSources.programId, programId)),
   ]);
   const today = todayBR();
   return offers.map((o) =>
-    derive(o, gates, checks.map((x) => x.c).filter((c) => c.offerId === o.id), counts.find((c) => c.offerId === o.id)?.n ?? 0, today),
+    derive(o, gates, checks.map((x) => x.c).filter((c) => c.offerId === o.id), counts.find((c) => c.offerId === o.id)?.n ?? 0, today, sources.find((s) => s.slug === o.revenueSlug)?.validationSales),
   );
 }
 
@@ -95,7 +104,7 @@ export async function getOffer(actor: AuthContext, offerId: string) {
     db.select({ id: schema.offers.id, name: schema.offers.name }).from(schema.offers).where(eq(schema.offers.programId, program.id)).orderBy(asc(schema.offers.name)),
     db.select().from(schema.programRevenueSources).where(eq(schema.programRevenueSources.programId, program.id)).orderBy(asc(schema.programRevenueSources.sort)),
   ]);
-  const view = derive(offer, gates, checks, sales.length, todayBR());
+  const view = derive(offer, gates, checks, sales.length, todayBR(), sources.find((s) => s.slug === offer.revenueSlug)?.validationSales);
   const ids = [...new Set([...checks.flatMap((c) => [c.checkedBy, c.confirmedBy]), ...sales.map((s) => s.createdBy)].filter((x): x is string => !!x))];
   const people: Record<string, string> = {};
   if (ids.length) for (const u of await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(inArray(schema.users.id, ids))) people[u.id] = u.name;
@@ -109,6 +118,7 @@ export interface NewOffer {
   audience: string;
   level?: number;
   priceNote?: string;
+  audienceType?: "b2b" | "b2c" | "ambos" | null;
   wave?: number | null;
   dueDate?: string | null;
   targetStage?: number;
@@ -119,6 +129,7 @@ function validateCommon(p: Partial<NewOffer>) {
   if (p.problem !== undefined && !p.problem.trim()) throw new ValidationError("Informe o problema que a oferta resolve.");
   if (p.audience !== undefined && !p.audience.trim()) throw new ValidationError("Informe o público da oferta.");
   if (p.level !== undefined && !isInt(p.level, 1, 5)) throw new ValidationError("O nível deve ser de 1 a 5.");
+  if (p.audienceType != null && !["b2b", "b2c", "ambos"].includes(p.audienceType)) throw new ValidationError("Tipo de público inválido.");
   if (p.wave != null && !isInt(p.wave, 1, 3)) throw new ValidationError("A onda deve ser 1, 2 ou 3.");
   if (p.dueDate != null && p.dueDate !== "" && !isDate(p.dueDate)) throw new ValidationError("Data inválida.");
   if (p.targetStage !== undefined && !isInt(p.targetStage, 1, 7)) throw new ValidationError("A meta de estágio deve ser de 1 a 7.");
@@ -141,7 +152,7 @@ export async function createOffer(actor: AuthContext, programId: string, input: 
     .insert(schema.offers)
     .values({
       programId, revenueSlug: src.slug, name: input.name.trim(), level: input.level ?? src.level,
-      problem: input.problem.trim(), audience: input.audience.trim(), priceNote: input.priceNote?.trim() || null,
+      problem: input.problem.trim(), audience: input.audience.trim(), priceNote: input.priceNote?.trim() || null, audienceType: input.audienceType ?? null,
       wave: input.wave ?? null, dueDate: input.dueDate || null, targetStage: input.targetStage ?? 3, createdBy: actor.userId,
     })
     .returning();
@@ -169,7 +180,7 @@ export async function importOffers(actor: AuthContext, programId: string, text: 
   return { total: offers.length, created: fresh.length, skipped, applied: apply };
 }
 
-export type OfferPatch = Partial<Pick<NewOffer, "name" | "problem" | "audience" | "level" | "priceNote" | "wave" | "dueDate" | "targetStage" | "revenueSlug">>;
+export type OfferPatch = Partial<Pick<NewOffer, "name" | "problem" | "audience" | "level" | "priceNote" | "audienceType" | "wave" | "dueDate" | "targetStage" | "revenueSlug">>;
 
 export async function updateOffer(actor: AuthContext, offerId: string, patch: OfferPatch) {
   const { offer } = await editableOffer(actor, offerId);
@@ -187,6 +198,7 @@ export async function updateOffer(actor: AuthContext, offerId: string, patch: Of
   if (patch.audience !== undefined) set.audience = patch.audience.trim();
   if (patch.level !== undefined) set.level = patch.level;
   if (patch.priceNote !== undefined) set.priceNote = patch.priceNote?.trim() || null;
+  if (patch.audienceType !== undefined) set.audienceType = patch.audienceType;
   if (patch.wave !== undefined) set.wave = patch.wave;
   if (patch.dueDate !== undefined) set.dueDate = patch.dueDate || null;
   if (patch.targetStage !== undefined) set.targetStage = patch.targetStage;

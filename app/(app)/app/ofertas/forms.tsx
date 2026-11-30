@@ -112,6 +112,8 @@ export function NewOfferForm({ programId, sources }: { programId: string; source
           <select id="wave" name="wave" defaultValue=""><option value="">—</option><option value="1">1 · Vender e validar</option><option value="2">2 · Aumentar ticket</option><option value="3">3 · Recorrência</option></select>
         </div>
       </div>
+      <label htmlFor="audienceType">Tipo de público</label>
+      <select id="audienceType" name="audienceType" defaultValue={""}><option value="">—</option><option value="b2b">B2B · empresas</option><option value="b2c">B2C · pessoas</option><option value="ambos">Ambos</option></select>
       <label htmlFor="priceNote">Preço (referência, opcional)</label>
       <input id="priceNote" name="priceNote" placeholder="ex.: R$ 1.500 por turma" />
       <Feedback state={state} />
@@ -127,7 +129,7 @@ export function OfferEditForm({
 }: {
   offerId: string;
   sources: { slug: string; name: string; level: number }[];
-  initial: { revenueSlug: string; name: string; problem: string; audience: string; priceNote: string | null; level: number; wave: number | null; dueDate: string | null; targetStage: number };
+  initial: { revenueSlug: string; name: string; problem: string; audience: string; priceNote: string | null; audienceType: "b2b" | "b2c" | "ambos" | null; level: number; wave: number | null; dueDate: string | null; targetStage: number };
 }) {
   const [state, action] = useActionState(updateOfferAction.bind(null, offerId), undefined);
   return (
@@ -160,6 +162,8 @@ export function OfferEditForm({
           <select id="wave" name="wave" defaultValue={initial.wave ?? ""}><option value="">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
         </div>
       </div>
+      <label htmlFor="audienceType">Tipo de público</label>
+      <select id="audienceType" name="audienceType" defaultValue={initial.audienceType ?? ""}><option value="">—</option><option value="b2b">B2B · empresas</option><option value="b2c">B2C · pessoas</option><option value="ambos">Ambos</option></select>
       <label htmlFor="priceNote">Preço (referência)</label>
       <input id="priceNote" name="priceNote" defaultValue={initial.priceNote ?? ""} />
       <Feedback state={state} />

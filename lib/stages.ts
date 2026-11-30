@@ -12,3 +12,5 @@ export const STAGES = [
 export const stageName = (n: number) => STAGES[n - 1]?.name ?? `Estágio ${n}`;
 export const MIN_GATE_STAGE = 2;
 export const MAX_GATE_STAGE = 7;
+
+export const AUDIENCE_LABEL = { b2b: "B2B", b2c: "B2C", ambos: "B2B + B2C" } as const;

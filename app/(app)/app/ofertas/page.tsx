@@ -5,7 +5,7 @@ import { listOffers } from "@/domains/offers/service";
 import { getProgram, listPrograms } from "@/domains/programs/service";
 import { requireUser, toContext } from "@/lib/auth/session";
 import { fmtDay } from "@/lib/format";
-import { stageName } from "@/lib/stages";
+import { AUDIENCE_LABEL, stageName } from "@/lib/stages";
 import { Meters } from "@/components/ProgramMap";
 import { ScheduleBadge, StageBar } from "@/components/StageBar";
 
@@ -35,7 +35,7 @@ export default async function OffersOverviewPage() {
               <tbody>
                 {offers.map((o) => (
                   <tr key={o.id} style={o.status !== "ativa" ? { opacity: 0.6 } : undefined}>
-                    <td><Link href={`/app/ofertas/${o.id}`}>{o.name}</Link>{o.status !== "ativa" && <> <span className="badge muted">{o.status}</span></>}</td>
+                    <td><Link href={`/app/ofertas/${o.id}`}>{o.name}</Link>{o.audienceType && <> <span className="badge muted">{AUDIENCE_LABEL[o.audienceType]}</span></>}{o.status !== "ativa" && <> <span className="badge muted">{o.status}</span></>}</td>
                     <td>{g.sources.find((s) => s.slug === o.revenueSlug)?.name ?? o.revenueSlug}</td>
                     <td><StageBar stage={o.stage} compact /></td>
                     <td>{o.stage}. {stageName(o.stage)}</td>

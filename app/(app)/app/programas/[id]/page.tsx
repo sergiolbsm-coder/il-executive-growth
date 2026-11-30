@@ -9,7 +9,7 @@ import { requireUser, toContext } from "@/lib/auth/session";
 import { fmtDay } from "@/lib/format";
 import { Meters, ProgramMap } from "@/components/ProgramMap";
 import { ScheduleBadge, StageBar } from "@/components/StageBar";
-import { stageName } from "@/lib/stages";
+import { AUDIENCE_LABEL, stageName } from "@/lib/stages";
 import { ImportOffersForm, NewOfferForm } from "../../ofertas/forms";
 import { LoadDefaultsButton, ProgramForm } from "./form";
 
@@ -72,7 +72,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
             <tbody>
               {offers.map((o) => (
                 <tr key={o.id} style={o.status !== "ativa" ? { opacity: 0.6 } : undefined}>
-                  <td><Link href={`/app/ofertas/${o.id}`}>{o.name}</Link>{o.status !== "ativa" && <> <span className="badge muted">{o.status}</span></>}</td>
+                  <td><Link href={`/app/ofertas/${o.id}`}>{o.name}</Link>{o.audienceType && <> <span className="badge muted">{AUDIENCE_LABEL[o.audienceType]}</span></>}{o.status !== "ativa" && <> <span className="badge muted">{o.status}</span></>}</td>
                   <td>{sources.find((x) => x.slug === o.revenueSlug)?.name ?? o.revenueSlug}</td>
                   <td><StageBar stage={o.stage} compact /></td>
                   <td>{o.stage}. {stageName(o.stage)}</td>

@@ -56,7 +56,7 @@ export async function createProgram(
       .returning();
     if (t.sources.length)
       await tx.insert(schema.programRevenueSources).values(
-        t.sources.map((s) => ({ programId: p.id, slug: s.slug, name: s.name, level: s.level, sort: s.sort, role: s.role, isMotor: s.isMotor })),
+        t.sources.map((s) => ({ programId: p.id, slug: s.slug, name: s.name, level: s.level, sort: s.sort, role: s.role, isMotor: s.isMotor, leadsTo: s.leadsTo, validationSales: s.validationSales })),
       );
     if (t.levels.length)
       await tx.insert(schema.programPyramidLevels).values(

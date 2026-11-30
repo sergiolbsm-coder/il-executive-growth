@@ -29,12 +29,14 @@ function refresh(offerId: string, programId?: string) {
   if (programId) revalidatePath(`/app/programas/${programId}`);
 }
 
+const aud = (v: string) => (v === "b2b" || v === "b2c" || v === "ambos" ? v : null);
+
 export async function createOfferAction(programId: string, _: OfferState, f: FormData): Promise<OfferState> {
   const actor = toContext(await requireUser());
   const r = await guard(() =>
     createOffer(actor, programId, {
       revenueSlug: s(f, "revenueSlug"), name: s(f, "name"), problem: s(f, "problem"), audience: s(f, "audience"),
-      priceNote: s(f, "priceNote"), wave: optInt(s(f, "wave")), dueDate: s(f, "dueDate") || null,
+      priceNote: s(f, "priceNote"), audienceType: aud(s(f, "audienceType")), wave: optInt(s(f, "wave")), dueDate: s(f, "dueDate") || null,
       targetStage: s(f, "targetStage") ? Number(s(f, "targetStage")) : undefined,
     }),
     "Oferta criada em Ideia.");
@@ -47,7 +49,7 @@ export async function updateOfferAction(offerId: string, _: OfferState, f: FormD
   const actor = toContext(await requireUser());
   const r = await guard(() =>
     updateOffer(actor, offerId, {
-      name: s(f, "name"), problem: s(f, "problem"), audience: s(f, "audience"), priceNote: s(f, "priceNote"),
+      name: s(f, "name"), problem: s(f, "problem"), audience: s(f, "audience"), priceNote: s(f, "priceNote"), audienceType: aud(s(f, "audienceType")),
       revenueSlug: s(f, "revenueSlug") || undefined, level: Number(s(f, "level")), wave: optInt(s(f, "wave")), dueDate: s(f, "dueDate") || null, targetStage: Number(s(f, "targetStage")),
     }),
     "Oferta atualizada.");

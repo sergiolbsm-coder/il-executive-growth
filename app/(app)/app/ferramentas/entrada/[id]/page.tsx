@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { lerDiagnostico, recomendarEntrada } from "@/domains/tools/diagnostico";
 import { getEntry } from "@/domains/tools/service";
 import { ForbiddenError } from "@/lib/authorization";
 import { requireUser, toContext } from "@/lib/auth/session";
@@ -36,6 +37,19 @@ export default async function EntryPage({ params }: { params: Promise<{ id: stri
         <div role="status" className="msg ok">Ao concluir, esta ferramenta comprova na oferta: {linkedGates.map((g) => g.label).join(" · ")}. {user.role === "mentorado" ? "Os itens ficam pendentes até a equipe confirmar." : ""}</div>
       )}
       <div className="card"><EntryForm entryId={entry.id} fields={tool.fields} data={entry.data} /></div>
+      {tool.slug === "diagnostico-entrada" && (() => {
+        const rec = recomendarEntrada(lerDiagnostico(entry.data as Record<string, unknown>));
+        return (
+          <div className="card">
+            <h2 className="h2">Oferta de entrada recomendada</h2>
+            {rec.length === 0 ? (
+              <p className="sub">Nenhuma regra de trava foi acionada com as notas informadas. Salve as notas e escolha a entrada conforme o objetivo do cliente.</p>
+            ) : (
+              <ol>{rec.map((r, i) => <li key={r.cenario}><b>{r.cenario}</b> ({r.regra}){i === 0 ? " — prioridade" : ""}<br />{r.oferta}<br /><span className="sub">{r.porque}</span></li>)}</ol>
+            )}
+          </div>
+        );
+      })()}
       {canReview && entry.status === "concluida" && !entry.reviewedAt && (
         <div className="card">
           <h2 className="h2">Revisão da equipe</h2>

@@ -91,6 +91,8 @@ export const templateRevenueSources = pgTable(
     sort: integer("sort").notNull().default(0),
     role: text("role"),
     isMotor: boolean("is_motor").notNull().default(false),
+    leadsTo: text("leads_to").array().notNull().default(sql`'{}'`),
+    validationSales: integer("validation_sales"),
   },
   (t) => [unique().on(t.templateId, t.slug)],
 );
@@ -165,6 +167,8 @@ export const programRevenueSources = pgTable(
     sort: integer("sort").notNull().default(0),
     role: text("role"),
     isMotor: boolean("is_motor").notNull().default(false),
+    leadsTo: text("leads_to").array().notNull().default(sql`'{}'`),
+    validationSales: integer("validation_sales"),
   },
   (t) => [unique().on(t.programId, t.slug)],
 );
@@ -225,6 +229,7 @@ export const offers = pgTable(
     problem: text("problem").notNull(),
     audience: text("audience").notNull(),
     priceNote: text("price_note"),
+    audienceType: text("audience_type").$type<"b2b" | "b2c" | "ambos">(),
     wave: integer("wave"),
     dueDate: date("due_date"),
     targetStage: integer("target_stage").notNull().default(3),

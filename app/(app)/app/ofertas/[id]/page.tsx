@@ -7,7 +7,7 @@ import { ForbiddenError, canDeleteRecords } from "@/lib/authorization";
 import { requireUser, toContext } from "@/lib/auth/session";
 import { ValidationError } from "@/lib/errors";
 import { fmtBRL, fmtDateTime, fmtDay } from "@/lib/format";
-import { STAGES, stageName } from "@/lib/stages";
+import { AUDIENCE_LABEL, STAGES, stageName } from "@/lib/stages";
 import { ScheduleBadge, StageBar } from "@/components/StageBar";
 import { guideFor, STAGE_GUIDES } from "@/lib/stage-guides";
 import { AiCompleteForm, GateItem, OfferEditForm, RemoveSaleButton, SaleForm, StatusForm } from "../forms";
@@ -43,8 +43,13 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
         <ScheduleBadge status={offer.schedule} />{" "}
         {!active && <span className="badge muted">{offer.status}</span>}{" "}
         Receita: {sources.find((x) => x.slug === offer.revenueSlug)?.name ?? offer.revenueSlug} · Meta: {stageName(offer.targetStage)}{offer.dueDate ? ` até ${fmtDay(offer.dueDate)}` : ""} · nível {offer.level}{offer.wave ? ` · onda ${offer.wave}` : ""}
-        {offer.priceNote ? ` · ${offer.priceNote}` : ""}
+        {offer.audienceType ? ` · ${AUDIENCE_LABEL[offer.audienceType]}` : ""}{offer.priceNote ? ` · ${offer.priceNote}` : ""}
       </p>
+      {(() => {
+        const src = sources.find((x) => x.slug === offer.revenueSlug);
+        const next = (src?.leadsTo ?? []).map((sl) => sources.find((x) => x.slug === sl)?.name).filter(Boolean);
+        return next.length ? <p className="sub">➡️ Esta receita abre a porta para: {next.join(" · ")}. Ao validar, proponha a próxima.{src?.validationSales ? ` Para validar, são necessários ${src.validationSales} clientes pagantes.` : ""}</p> : null;
+      })()}
       {!active && offer.statusReason && <div role="alert" className="msg err">Oferta {offer.status}: {offer.statusReason}</div>}
 
       <div className="card">
@@ -151,7 +156,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
             <OfferEditForm
               offerId={offer.id}
               sources={sources.map((x) => ({ slug: x.slug, name: x.name, level: x.level }))}
-              initial={{ revenueSlug: offer.revenueSlug, name: offer.name, problem: offer.problem, audience: offer.audience, priceNote: offer.priceNote, level: offer.level, wave: offer.wave, dueDate: offer.dueDate, targetStage: offer.targetStage }}
+              initial={{ revenueSlug: offer.revenueSlug, name: offer.name, problem: offer.problem, audience: offer.audience, priceNote: offer.priceNote, audienceType: offer.audienceType, level: offer.level, wave: offer.wave, dueDate: offer.dueDate, targetStage: offer.targetStage }}
             />
           </div>
           <div className="card">

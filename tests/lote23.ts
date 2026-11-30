@@ -287,9 +287,9 @@ async function main() {
   await must(T.listToolsAdmin(ctx(mA)), "Acesso negado");
   await must(T.listToolsAdmin(ctx(xU)), "Acesso negado");
   const adm = await T.listToolsAdmin(ctx(dir));
-  assert.equal(adm.tools.length, 11);
+  assert.equal(adm.tools.length, 12); // 11 do template-base + diagnóstico de entrada (Radial, migração 0015)
   assert.deepEqual(adm.tools.find((t) => t.slug === "plano-aquisicao")!.gateKeys.sort(), ["canal-aquisicao", "metas-semanais"]);
-  assert.ok(adm.tools.every((t) => t.templateIds.includes(base.id)), "template-base inclui todas");
+  assert.ok(adm.tools.filter((t) => t.slug !== "diagnostico-entrada").every((t) => t.templateIds.includes(base.id)), "template-base inclui todas (exceto o diagnóstico da Radial)");
 
   const nt = { slug: "diario-decisoes", name: "Diário de decisões", phase: "transversal" as const, kind: "declarativa" as const, fields: [{ key: "decisao", label: "Decisão", type: "textarea", required: true }], strategic: true, weight: 2 };
   await must(T.saveTool(ctx(mA), nt), "Acesso negado");
@@ -305,7 +305,7 @@ async function main() {
   await T.saveTool(ctx(dir), { ...nt, name: "Diário de decisões v2", weight: 3, gateKeys: ["case"] });
   await must(T.saveTool(ctx(dir), { slug: "diario-decisoes", name: "x", phase: "transversal", kind: "externa", externalUrl: "https://exemplo.com" }), "não pode mudar");
   const adm2 = await T.listToolsAdmin(ctx(admin));
-  assert.equal(adm2.tools.length, 12);
+  assert.equal(adm2.tools.length, 13);
   assert.equal(adm2.tools.find((t) => t.slug === "diario-decisoes")!.name, "Diário de decisões v2");
   assert.deepEqual(adm2.tools.find((t) => t.slug === "diario-decisoes")!.gateKeys, ["case"]);
   assert.equal(adm2.tools.at(-1)!.slug, "diario-decisoes", "nova ferramenta entra no fim");
