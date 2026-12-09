@@ -26,6 +26,7 @@ export default async function OffersOverviewPage() {
       {data.map(({ p, g, offers }) => (
         <div key={p.id} className="card">
           <h2 className="h2"><Link href={`/app/programas/${p.id}`}>{p.name}</Link> <span className="badge muted">{g.mentee.fullName}</span></h2>
+          <p className="sub"><Link href={`/app/programas/${p.id}#planilha`}>📥 Planilha de preenchimento (baixar e importar)</Link></p>
           <Meters sources={g.sources} offers={offers} />
           {offers.length === 0 ? (
             <p className="empty">Nenhuma oferta ainda. Abra o programa para criar a primeira.</p>

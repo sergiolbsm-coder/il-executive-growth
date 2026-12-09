@@ -10,7 +10,7 @@ import { fmtDay } from "@/lib/format";
 import { Meters, ProgramMap } from "@/components/ProgramMap";
 import { ScheduleBadge, StageBar } from "@/components/StageBar";
 import { AUDIENCE_LABEL, stageName } from "@/lib/stages";
-import { ImportOffersForm, NewOfferForm } from "../../ofertas/forms";
+import { ImportOffersForm, NewOfferForm, SheetImportForm } from "../../ofertas/forms";
 import { LoadDefaultsButton, ProgramForm } from "./form";
 
 
@@ -47,7 +47,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
       </div>
 
       <nav className="toc" aria-label="Nesta página">
-        <a href="#mapa">Mapa</a><a href="#ofertas">Ofertas</a>{canEdit && <a href="#nova">Nova oferta</a>}<a href="#escala">Escala do Negócio</a>{canEdit && <a href="#editar">Editar programa</a>}
+        <a href="#mapa">Mapa</a><a href="#ofertas">Ofertas</a><a href="#planilha">Planilha</a>{canEdit && <a href="#nova">Nova oferta</a>}<a href="#escala">Escala do Negócio</a>{canEdit && <a href="#editar">Editar programa</a>}
       </nav>
 
       <div className="card">
@@ -83,6 +83,11 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
             </tbody>
           </table>
         )}
+      </div>
+
+      <div className="card" id="planilha">
+        <h2 className="h2">Planilha de preenchimento</h2>
+        <SheetImportForm programId={program.id} />
       </div>
 
       {canEdit && (

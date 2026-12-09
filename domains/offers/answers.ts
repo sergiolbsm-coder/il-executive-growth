@@ -17,7 +17,7 @@ import { checkGate, getOffer } from "./service";
 type Pack = {
   offer: Awaited<ReturnType<typeof getOffer>>["offer"];
   sourceName: string;
-  tools: { slug: string; name: string; fields: ToolField[]; gateKeys: string[]; entryId: string | null; entryData: Record<string, unknown> }[];
+  tools: { slug: string; name: string; fields: ToolField[]; gateKeys: string[]; stage: number; entryId: string | null; entryData: Record<string, unknown> }[];
   items: { key: string; label: string; stage: number }[];
 };
 
@@ -26,7 +26,7 @@ const typeLabel = (f: ToolField) =>
     : f.type === "select" ? `uma destas opções: ${f.options!.map((o) => `"${o}"`).join(", ")}` : `lista com algumas destas opções: ${f.options!.map((o) => `"${o}"`).join(", ")}`;
 
 /** O que ainda falta: ferramentas ligadas a portões e ainda não concluídas + itens manuais sem ferramenta e sem marcação. */
-async function pending(actor: AuthContext, offerId: string): Promise<Pack> {
+export async function pendingFor(actor: AuthContext, offerId: string): Promise<Pack> {
   const d = await getOffer(actor, offerId);
   const { offer, program, gates, checks, sources } = d;
   const pt = await listProgramTools(actor, program.id);
@@ -43,14 +43,14 @@ async function pending(actor: AuthContext, offerId: string): Promise<Pack> {
     const mine = await db.select().from(schema.toolEntries).where(and(eq(schema.toolEntries.programId, program.id), eq(schema.toolEntries.toolSlug, t.slug), eq(schema.toolEntries.offerId, offerId))).orderBy(desc(schema.toolEntries.updatedAt));
     if (mine.some((e) => e.status === "concluida")) continue;
     const draft = mine[0] ?? null;
-    tools.push({ slug: t.slug, name: t.name, fields: t.fields, gateKeys: keys, entryId: draft?.id ?? null, entryData: draft?.data ?? {} });
+    tools.push({ slug: t.slug, name: t.name, fields: t.fields, gateKeys: keys, stage: Math.min(...gates.filter((g) => keys.includes(g.key)).map((g) => g.stage)), entryId: draft?.id ?? null, entryData: draft?.data ?? {} });
   }
   const items = gates.filter((g) => g.kind === "manual" && !covered.has(g.key) && !checked.has(g.key)).map((g) => ({ key: g.key, label: g.label, stage: g.stage }));
   return { offer, sourceName: sources.find((s) => s.slug === offer.revenueSlug)?.name ?? offer.revenueSlug, tools, items };
 }
 
 export async function buildOfferPrompt(actor: AuthContext, offerId: string): Promise<string> {
-  const p = await pending(actor, offerId);
+  const p = await pendingFor(actor, offerId);
   const o = p.offer;
   if (!p.tools.length && !p.items.length) throw new ValidationError("Esta oferta não tem nada pendente para preencher com a IA.");
   const L: string[] = [];
@@ -129,9 +129,9 @@ function extractJson(text: string): Record<string, unknown> {
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
-export async function importOfferAnswers(actor: AuthContext, offerId: string, text: string, apply: boolean) {
+export async function importOfferAnswers(actor: AuthContext, offerId: string, text: string, apply: boolean, origin = "Resposta da IA do assessorado") {
   const raw = extractJson(text);
-  const p = await pending(actor, offerId);
+  const p = await pendingFor(actor, offerId);
   if (norm(String(raw.oferta ?? "")) !== norm(p.offer.name)) {
     throw new ValidationError(`Esta resposta é da oferta "${String(raw.oferta ?? "(sem nome)")}", e esta página é de "${p.offer.name}". Confira se colou a resposta certa.`);
   }
@@ -177,7 +177,7 @@ export async function importOfferAnswers(actor: AuthContext, offerId: string, te
     const ev = typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim();
     if (!it) { report.push(`Item "${key}": ignorado (não existe, já está marcado ou é coberto por uma ferramenta).`); continue; }
     if (ev.length < 3) continue;
-    itemPlan.push({ key, evidence: `Resposta da IA do assessorado: ${ev}`.slice(0, 1900) });
+    itemPlan.push({ key, evidence: `${origin}: ${ev}`.slice(0, 1900) });
     report.push(`Item "${it.label}": entra como PENDENTE de confirmação.`);
   }
 

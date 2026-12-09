@@ -7,7 +7,7 @@ import Link from "next/link";
 import { STAGES } from "@/lib/stages";
 import type { GateGuide } from "@/lib/stage-guides";
 import {
-  checkGateAction, confirmGateAction, createOfferAction, importAnswersAction, importOffersAction, offerPromptAction, recordSaleAction, removeSaleAction, setStatusAction, uncheckGateAction, updateOfferAction,
+  checkGateAction, confirmGateAction, createOfferAction, importAnswersAction, importSheetAction, importOffersAction, offerPromptAction, recordSaleAction, removeSaleAction, setStatusAction, uncheckGateAction, updateOfferAction,
   type OfferState,
 } from "./actions";
 
@@ -72,6 +72,26 @@ export function AiCompleteForm({ offerId }: { offerId: string }) {
       <form autoComplete="off" action={action} style={{ marginTop: 10 }}>
         <label htmlFor="ai-answer">Resposta da sua IA (cole o bloco JSON)</label>
         <textarea id="ai-answer" name="text" rows={6} required placeholder='{ "versao": 1, "oferta": "…", "ferramentas": { … }, "itens": { … } }' />
+        <div className="row" style={{ marginTop: 8 }}>
+          <SubmitButton className="btn sec" name="mode" value="check" pendingLabel="Conferindo…">Conferir</SubmitButton>
+          <SubmitButton name="mode" value="apply" pendingLabel="Importando…">Importar</SubmitButton>
+        </div>
+        {state?.error && <div role="alert" className="msg err" style={{ whiteSpace: "pre-line" }}>{state.error}</div>}
+        {state?.ok && <div role="status" className="msg ok" style={{ whiteSpace: "pre-line" }}>{state.ok}</div>}
+      </form>
+    </div>
+  );
+}
+
+export function SheetImportForm({ programId }: { programId: string }) {
+  const [state, action] = useActionState(importSheetAction.bind(null, programId), undefined);
+  return (
+    <div>
+      <p className="sub"><b>1.</b> Baixe a planilha com tudo que ainda falta (uma aba por oferta). <b>2.</b> Preencha a coluna Resposta. <b>3.</b> Envie aqui: primeiro confira, depois importe. Tudo entra como <b>pendente</b> até o mentor confirmar.</p>
+      <p><a className="btn sec" href={`/api/planilha/${programId}`} download>⬇️ Baixar planilha de preenchimento</a></p>
+      <form action={action}>
+        <label htmlFor="sheet-file">Planilha preenchida (.xlsx)</label>
+        <input id="sheet-file" name="file" type="file" accept=".xlsx" required />
         <div className="row" style={{ marginTop: 8 }}>
           <SubmitButton className="btn sec" name="mode" value="check" pendingLabel="Conferindo…">Conferir</SubmitButton>
           <SubmitButton name="mode" value="apply" pendingLabel="Importando…">Importar</SubmitButton>

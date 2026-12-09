@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { checkGate, confirmGate, createOffer, importOffers, recordSale, removeSale, setOfferStatus, uncheckGate, updateOffer } from "@/domains/offers/service";
 import { buildOfferPrompt, importOfferAnswers } from "@/domains/offers/answers";
+import { importProgramSheet } from "@/domains/offers/sheet-service";
 import { ForbiddenError } from "@/lib/authorization";
 import { requireUser, toContext } from "@/lib/auth/session";
 import { ValidationError } from "@/lib/errors";
@@ -143,4 +144,20 @@ export async function importAnswersAction(offerId: string, _: OfferState, f: For
   if (r) return r;
   refresh(offerId);
   return { ok: msg };
+}
+
+export async function importSheetAction(programId: string, _: OfferState, f: FormData): Promise<OfferState> {
+  const actor = toContext(await requireUser());
+  const apply = s(f, "mode") === "apply";
+  const file = f.get("file");
+  if (!(file instanceof File) || !file.size) return { error: "Escolha o arquivo da planilha (.xlsx)." };
+  if (file.size > 900_000) return { error: "Arquivo grande demais (máximo 900 KB). Envie só a planilha de preenchimento, sem imagens." };
+  let out: Awaited<ReturnType<typeof importProgramSheet>> | undefined;
+  const r = await guard(async () => { out = await importProgramSheet(actor, programId, await file.arrayBuffer(), apply); });
+  if (r || !out) return r;
+  revalidatePath(`/app/programas/${programId}`);
+  revalidatePath("/app/ofertas");
+  const problems = out.problems.length ? `\n\nNão importado:\n${out.problems.join("\n")}` : "";
+  if (!out.offers) return { error: `Nada foi importado.${problems}` };
+  return { ok: `${apply ? "Importado" : "Conferido"}: ${out.offers} oferta(s).\n${out.report.join("\n")}${problems}${apply ? "\n\nTudo entrou como pendente: o mentor revisa e confirma." : "\n\nSe estiver certo, escolha o arquivo de novo e clique em Importar."}` };
 }
