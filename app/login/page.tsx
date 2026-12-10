@@ -29,7 +29,7 @@ export default async function LoginPage() {
             🚀 Mentoria e lançamento de ofertas de alto impacto
           </div>
 
-          <h1 style={{ fontSize: "clamp(26px,3.2vw,38px)", fontWeight: 800, lineHeight: 1.15, letterSpacing: "-.02em", marginBottom: 14 }}>
+          <h1 style={{ fontSize: "clamp(26px,3.2vw,38px)", fontWeight: 800, lineHeight: 1.15, letterSpacing: "-.02em", marginBottom: 14, color: "#fff", fontFamily: "'Inter',sans-serif" }}>
             Acelere seu<br />
             <span style={{ background: "linear-gradient(90deg,#A78BFA,#F0ABFC)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
               crescimento executivo
