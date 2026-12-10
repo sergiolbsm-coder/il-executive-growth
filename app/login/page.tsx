@@ -20,16 +20,13 @@ export default async function LoginPage() {
       {/* Coluna esquerda — marketing */}
       <div className="idl-left-col" style={{
         flex: 1, background: "linear-gradient(160deg,#1A0A3B 0%,#2D0A5F 40%,#0F172A 100%)",
-        color: "#fff", padding: "56px", display: "flex", flexDirection: "column",
-        justifyContent: "center", position: "relative", overflow: "hidden",
+        color: "#fff", padding: "40px 56px", display: "flex", flexDirection: "column",
+        justifyContent: "flex-start", position: "relative", overflow: "hidden",
       }}>
         <div style={{ position: "absolute", inset: 0, pointerEvents: "none",
           background: "radial-gradient(ellipse 60% 40% at 70% 10%,rgba(94,56,255,.28) 0%,transparent 60%), radial-gradient(ellipse 50% 50% at 20% 85%,rgba(192,38,211,.22) 0%,transparent 60%)" }} />
 
         <div style={{ position: "relative", maxWidth: "520px" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-crop.png" alt="Instituto da Liderança" style={{ height: 96, objectFit: "contain", filter: "brightness(0) invert(1)", marginBottom: 48 }} />
-
           <div style={{ display: "inline-flex", alignItems: "center", gap: 7, marginBottom: 18,
             background: "rgba(94,56,255,.3)", border: "1px solid rgba(94,56,255,.5)",
             borderRadius: 100, padding: "4px 14px", fontSize: 11, fontWeight: 600, color: "#A78BFA" }}>
