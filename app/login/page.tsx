@@ -109,6 +109,10 @@ export default async function LoginPage() {
         padding: "48px 40px", position: "sticky", top: 0, height: "100vh", overflowY: "auto",
       }}>
         <div style={{ width: "100%", maxWidth: 340 }}>
+          <div style={{ textAlign: "center", marginBottom: 28 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-crop.png" alt="Instituto da Liderança" style={{ height: 96, objectFit: "contain", display: "inline-block", marginBottom: 8 }} />
+          </div>
           <div style={{ background: "#fff", borderRadius: 16, border: "1px solid #E5E0FF", boxShadow: "0 4px 24px rgba(94,56,255,.08)", padding: 28 }}>
             <h2 style={{ fontSize: 19, fontWeight: 700, marginBottom: 4, color: "#2D1B8A" }}>Entrar na plataforma</h2>
             <p style={{ fontSize: 13, color: "#8B7FC4", marginBottom: 22 }}>Acesse sua conta para continuar</p>
